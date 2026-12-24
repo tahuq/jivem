@@ -1,22 +1,17 @@
 # jivem
 
-A tiny Python checker: extra watch for archives, readable in one sitting.
+Use jivem when you want currency place on locale identifiers to fail loudly in CI instead of quietly in production.
 
-Extra watch checks for archives (python, single file, no dependencies)
-
+Currency place checks for locale identifiers (python, single file, no dependencies)
 
 ## Documentation
 
-- [Usage guide](./USAGE.md): commands, flags and exit codes
-- [Design notes](./DESIGN.md): scope and the decisions behind the output format
-- [FAQ](./FAQ.md): common questions about extra watch
-- [Changelog](./CHANGELOG.md): what changed in each release
-- [Examples](./EXAMPLES.md): sample inputs and the reports they produce
-- [Releases](https://github.com/tahuq/jivem/releases) and [wiki](https://github.com/tahuq/jivem/wiki)
+- [Usage](./USAGE.md)
+- [Design](./DESIGN.md)
 
 ## The problem
 
-Entries with ../ in the name can write outside the target directory (zip slip). That alone justifies a check. Add the fact that a small archive can expand to a huge size (decompression bombs).
+Number formatting swaps comma and period between locales. That alone justifies a check. Add the fact that plural rules vary: some languages have six plural forms.
 
 ## Setup
 
@@ -29,7 +24,7 @@ Zero dependencies; requires Python 3.10 or newer.
 ## Quick start
 
 ```sh
-python -m jivem sample.zip
+python -m jivem sample.locale
 ```
 
 From code:
@@ -37,7 +32,7 @@ From code:
 ```python
 from main import run
 
-code = run(["--apply", "sample.zip"])
+code = run(["--json", "sample.locale"])
 raise SystemExit(code)
 ```
 
@@ -47,54 +42,54 @@ Returns 0 if nothing was found, 1 if any check failed, 2 if the input could not 
 
 | Option | Effect |
 |---|---|
-| `--from-stdin` | take input on standard input |
-| `--json` | emit a JSON array of findings |
-| `--no-output` | only the exit status matters |
-| `--apply` | write fixes to a new file |
 | `--stop` | halt after the first failing check |
+| `--apply` | write fixes to a new file |
+| `--first N` | check only the first N locales |
+| `--from-stdin` | take input on standard input |
 
 ## Checks
 
-- Timestamps in zip have two-second resolution and no time zone.
-- ZIP file names have no fixed encoding unless the UTF-8 flag is set.
-- The central directory at the end of a zip is the authoritative index.
-- Tar stores Unix permissions and owners that zip usually does not.
+- Sorting order depends on locale, not on code point order.
+- BCP 47 tags use hyphens while POSIX locales use underscores.
+- Script subtags like zh-Hant matter more than region for Chinese.
+- Fallback chains decide what a user sees when a translation is missing.
 
 ## Common questions
 
-**Does it touch the original archives?**
+**Does it touch the original locale identifiers?**
 Never. Fixes, if requested, go to a new file.
 
 **CI friendly?**
 Yes; exit status plus optional JSON.
 
-**Why not a full framework?**
-This is meant to be dropped into a script without adding a dependency tree.
+**Same input, same output?**
+Yes, byte for byte.
 
 
 ## Not supported
 
-Regional variants are recognised but not normalised.
+Pathological inputs may be slow; correctness wins.
 
 ## Reporting issues
 
-Please paste the exact input; most bugs are edge cases.
+Open an issue with the smallest locale that shows the problem.
 
 ## Reference
 
-Entries with ../ in the name can write outside the target directory (zip slip). A small archive can expand to a huge size (decompression bombs). Timestamps in zip have two-second resolution and no time zone. ZIP file names have no fixed encoding unless the UTF-8 flag is set. The central directory at the end of a zip is the authoritative index. Tar stores Unix permissions and owners that zip usually does not.
+Number formatting swaps comma and period between locales. Plural rules vary: some languages have six plural forms. Sorting order depends on locale, not on code point order. BCP 47 tags use hyphens while POSIX locales use underscores. Script subtags like zh-Hant matter more than region for Chinese. Fallback chains decide what a user sees when a translation is missing.
 
 ## Example run
 
 ```
-[OK] jivem entry=1 entries with ../ in the name can write outside the target di
-[WARN] jivem entry=2 a small archive can expand to a huge size (decompression bom
-[OK] jivem entry=3 timestamps in zip have two-second resolution and no time zon
-[OK] jivem entry=4 ZIP file names have no fixed encoding unless the UTF-8 flag 
-[OK] jivem entry=5 the central directory at the end of a zip is the authoritati
-[WARN] jivem entry=6 tar stores Unix permissions and owners that zip usually does
-[OK] jivem entry=7 entries with ../ in the name can write outside the target di
-[FIXABLE] jivem entry=8 a small archive can expand to a huge size (decompression bom
+[FIXABLE] jivem locale=1 number formatting swaps comma and period between locales
+[WARN] jivem locale=2 plural rules vary: some languages have six plural forms
+[OK] jivem locale=3 sorting order depends on locale, not on code point order
+[OK] jivem locale=4 BCP 47 tags use hyphens while POSIX locales use underscores
+[OK] jivem locale=5 script subtags like zh-Hant matter more than region for Chin
+[OK] jivem locale=6 fallback chains decide what a user sees when a translation i
+[FIXABLE] jivem locale=7 number formatting swaps comma and period between locales
+[OK] jivem locale=8 plural rules vary: some languages have six plural forms
+[FIXABLE] jivem locale=9 sorting order depends on locale, not on code point order
 ```
 
 ## How it is tested
@@ -103,8 +98,8 @@ Tests run every check against small inputs and compare the result with a golden 
 
 ## Principles
 
-Unclear input is flagged rather than interpreted. Everything is a command-line option. Results on stdout, errors on stderr.
+Unclear input is flagged rather than interpreted. Results on stdout, errors on stderr. Fails closed; options open it up.
 
 ## Releases
 
-- 0.1.0 published as a GitHub release.
+- No release yet.
